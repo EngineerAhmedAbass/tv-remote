@@ -52,3 +52,8 @@ android {
         targetCompatibility JavaVersion.VERSION_1_8
     }
 }
+
+dependencies {
+    // الكلام مع الساعة (Galaxy Watch / Wear OS)
+    implementation 'com.google.android.gms:play-services-wearable:18.2.0'
+}

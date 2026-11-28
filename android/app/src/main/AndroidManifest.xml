@@ -29,6 +29,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- الساعة بتفتح التطبيق هنا (زرار «افتح على الموبايل») -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tvremote" android:host="open" />
+            </intent-filter>
             <!-- مشاركة لينك من يوتيوب أو أي تطبيق ← نبعته للتليفزيون -->
             <intent-filter android:label="ابعت للتليفزيون">
                 <action android:name="android.intent.action.SEND" />
@@ -38,6 +45,16 @@
         </activity>
 
         <!-- الريموت في الإشعارات -->
+        <!-- الساعة (Wear OS): زراير الساعة بتيجي هنا -->
+        <service
+            android:name=".WearBridge"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/tv" />
+            </intent-filter>
+        </service>
+
         <!-- ويدجت الريموت (صغير وكبير) -->
         <receiver
             android:name=".RemoteWidget"

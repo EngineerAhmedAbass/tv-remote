@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// تطبيق الساعة (Galaxy Watch 4 وأحدث / Wear OS).
+// لازم نفس الـ applicationId ونفس مفتاح التوقيع بتاع تطبيق الموبايل عشان يكلّموا بعض.
+android {
+    namespace 'com.tvremote.wear'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.tvremote.app'
+        minSdk 30
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger() + 100)
+        versionName "2.0.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+    }
+
+    signingConfigs {
+        shared {
+            storeFile file('../app/remote.keystore')
+            storePassword 'tvremote'
+            keyAlias 'remote'
+            keyPassword 'tvremote'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+        debug {
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-wearable:18.2.0'
+    // زرار «افتح على الموبايل»
+    implementation 'androidx.wear:wear-remote-interactions:1.0.0'
+}

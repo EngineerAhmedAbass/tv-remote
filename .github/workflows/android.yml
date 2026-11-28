@@ -31,7 +31,10 @@ jobs:
         run: gradle -p android assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk TV-Remote.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk TV-Remote.apk
+          # تطبيق الساعة (Galaxy Watch / Wear OS)
+          cp android/wear/build/outputs/apk/release/wear-release.apk TV-Remote-Watch.apk
 
       # التطبيق بيقرا الملف ده كل ما يتفتح عشان يعرف لو فيه نسخة أحدث
       - name: Version info
@@ -43,7 +46,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: TV-Remote-apk
-          path: TV-Remote.apk
+          path: |
+            TV-Remote.apk
+            TV-Remote-Watch.apk
 
       # رابط ثابت لآخر نسخة: releases/download/latest/TV-Remote.apk
       - name: Publish release
@@ -55,7 +60,7 @@ jobs:
             gh api -X DELETE "repos/${{ github.repository }}/releases/$id" || true
           done
           gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/latest" || true
-          gh release create latest TV-Remote.apk version.json \
+          gh release create latest TV-Remote.apk TV-Remote-Watch.apk version.json \
             --target "${{ github.sha }}" \
             --latest \
             --title "ريموت TV (نسخة 2.0.${{ github.run_number }})" \

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="WatchTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <!-- السحب لليمين بيقلب الصفحات، مش بيقفل التطبيق (زرار الرجوع بيقفل) -->
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+</resources>

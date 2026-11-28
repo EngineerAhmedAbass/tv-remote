@@ -328,6 +328,43 @@ public class MainActivity extends Activity {
         }, lg ? 700 : 150);
     }
 
+    /** الحالة اللي بتتعرض على الساعة. */
+    String wearState() {
+        try {
+            JSONArray list = new JSONArray();
+            for (Dev d : devList()) {
+                list.put(new JSONObject().put("host", d.host).put("name", d.name).put("kind", d.kind).put("state", d.state));
+            }
+            Dev a = active;
+            return new JSONObject().put("app", "open").put("lang", "en".equals(L.lang) ? "en" : "ar")
+                    .put("host", a == null ? "" : a.host)
+                    .put("name", a == null ? "" : a.name)
+                    .put("kind", a == null ? "" : a.kind)
+                    .put("state", a == null ? "offline" : a.state)
+                    .put("vol", a == null ? -1 : a.volume)
+                    .put("max", a == null ? 100 : a.volMax)
+                    .put("devices", list).toString();
+        } catch (Exception e) {
+            return "{\"app\":\"open\"}";
+        }
+    }
+
+    /** الساعة اختارت جهاز. */
+    void wearPick(final String h) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                Dev d;
+                synchronized (devs) {
+                    d = devs.get(h);
+                }
+                if (d == null || d == active) return;
+                setActive(d);
+                d.start("");
+                kick();
+            }
+        });
+    }
+
     /** ⇄ في الويدجت: الجهاز اللي بعده. */
     private void nextDevice() {
         java.util.List<Dev> list = devList();
@@ -1993,6 +2030,7 @@ public class MainActivity extends Activity {
         RemoteService.stop(this);
         if (live == this) live = null;
         RemoteWidget.updateAll(this); // الزراير بقت تفتح التطبيق في الخلفية
+        WearBridge.push(this);        // الساعة تعرض "افتح التطبيق على الموبايل"
         stopDiscovery();
         sender.shutdownNow();
         worker.shutdownNow();
