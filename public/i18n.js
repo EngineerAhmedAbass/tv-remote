@@ -269,5 +269,6 @@ window.I18N_EN = {
  "راجع الكلام ودوس «ابعت»": "Check the text and tap “Send”",
  "فيروزي": "Teal",
  "قول اللي عايز تكتبه على التليفزيون": "Say what you want to type on the TV",
+ "أي تطبيق تفتحه على التليفزيون (حتى من الريموت الأصلي) هيتضاف هنا لوحده باسمه وصورته.": "Any app you open on the TV (even with its own remote) is added here automatically, with its name and icon.",
  "التطبيق مش راضي يفتح من الريموت — اتأكد إنه متسطب على التليفزيون": "The app won't open from the remote — make sure it's installed on the TV"
 };

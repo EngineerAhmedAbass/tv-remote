@@ -408,6 +408,78 @@ public class MainActivity extends Activity {
         }, "launch").start();
     }
 
+    /** تطبيقات النظام (الشاشة الرئيسية والإعدادات…) واللي موجودة أصلًا في القايمة مش بنحفظها. */
+    static boolean worthLearning(String pkg) {
+        if (pkg.isEmpty() || pkg.equals("android")) return false;
+        String[] skip = {"com.android.", "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx",
+                "com.google.android.leanbacklauncher", "com.google.android.katniss", "com.google.android.gms",
+                "com.google.android.tungsten", "com.google.android.backdrop", "com.google.android.tv.",
+                "com.google.android.apps.tv.", "com.google.android.inputmethod", "com.google.android.leanback.ime",
+                "com.google.android.youtube.tv", "com.netflix.ninja", "net.mbc.shahidTV", "com.stream.iptv",
+                "com.amazon.amazonvideo.livingroom", "com.spotify.tv.android", "com.mitv.", "com.xiaomi.",
+                "com.droidlogic", "com.mediatek", "com.amlogic", "com.tvremote."};
+        for (String k : skip) if (pkg.startsWith(k)) return false;
+        return pkg.indexOf('.') > 0;
+    }
+
+    /** {الاسم، رابط الصورة} من Google Play، أو null. */
+    static String[] playInfo(String pkg) {
+        HttpURLConnection c = null;
+        try {
+            String hl = "en".equals(L.lang) ? "en" : "ar";
+            c = (HttpURLConnection) new URL("https://play.google.com/store/apps/details?id="
+                    + Uri.encode(pkg) + "&hl=" + hl).openConnection();
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36");
+            c.setConnectTimeout(6000);
+            c.setReadTimeout(8000);
+            if (c.getResponseCode() != 200) {
+                live_log("apps: no Play page for " + pkg + " (HTTP " + c.getResponseCode() + ")");
+                return null;
+            }
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0 && bo.size() < 3_000_000) bo.write(buf, 0, n);
+            String html = bo.toString("UTF-8");
+            String title = meta(html, "og:title");
+            int dash = title.lastIndexOf(" - ");
+            if (dash > 0) title = title.substring(0, dash);
+            title = title.trim();
+            String icon = meta(html, "og:image");
+            if (icon.isEmpty()) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                        "<img[^>]+src=\"(https://play-lh\\.googleusercontent\\.com/[^\"]+)\"[^>]*itemprop=\"image\"").matcher(html);
+                if (m.find()) icon = m.group(1);
+            }
+            if (icon.startsWith("https://play-lh.googleusercontent.com/")) {
+                int eq = icon.lastIndexOf('=');
+                if (eq > icon.lastIndexOf('/')) icon = icon.substring(0, eq);
+                icon += "=s128";
+            }
+            live_log("apps: " + pkg + " = " + title + (icon.isEmpty() ? " (no icon)" : ""));
+            return new String[]{title, icon};
+        } catch (Exception e) {
+            live_log("apps: Play lookup failed for " + pkg + ": " + e);
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    private static void live_log(String s) {
+        MainActivity a = live;
+        if (a != null) a.onLgLog(s);
+    }
+
+    private static String meta(String html, String prop) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "<meta[^>]+property=\"" + prop + "\"[^>]+content=\"([^\"]*)\"").matcher(html);
+        if (!m.find()) return "";
+        return m.group(1).replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", "\"")
+                .replace("&lt;", "<").replace("&gt;", ">");
+    }
+
     /** ⇄ في الويدجت: الجهاز اللي بعده. */
     private void nextDevice() {
         java.util.List<Dev> list = devList();
@@ -1331,6 +1403,7 @@ public class MainActivity extends Activity {
 
         /** لما تابه يتفتح: ابعت للواجهة كل حالته. */
         void replay() {
+            if ("atv".equals(kind)) loadSeen();
             emit(obj("type", "kind", "kind", kind, "host", host));
             emit(obj("type", "status", "state", state, "host", host, "name", name, "vendor", vendor, "model", model, "kind", kind));
             if (volume >= 0) emit(obj("type", "volume", "level", String.valueOf(volume), "max", String.valueOf(volMax), "muted", muted ? "1" : "", "host", host));
@@ -1389,6 +1462,87 @@ public class MainActivity extends Activity {
         public void onApp(String pkg) {
             app = pkg;
             emit(obj("type", "app", "pkg", pkg, "host", host));
+            learnApp(pkg);
+        }
+
+        // ---- التطبيقات اللي اتعلمناها (Android TV)
+        // البروتوكول مش بيدّي قايمة التطبيقات، بس التليفزيون بيقول كل تطبيق بيتفتح
+        // (حتى من الريموت الأصلي). فبنحفظ كل تطبيق اتفتح، واسمه وصورته من Google Play.
+        private boolean seenLoaded;
+
+        private synchronized void loadSeen() {
+            if (seenLoaded) return;
+            seenLoaded = true;
+            JSONArray a;
+            try {
+                a = new JSONArray(prefs.getString("seen:" + host, "[]"));
+            } catch (Exception e) {
+                a = new JSONArray();
+            }
+            apps = a;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o != null && o.optString("icon").isEmpty()) fetchAppInfo(o.optString("id"));
+            }
+        }
+
+        private void saveSeen(JSONArray a) {
+            apps = a;
+            prefs.edit().putString("seen:" + host, a.toString()).apply();
+            try {
+                emit(new JSONObject().put("type", "apps").put("list", a).put("host", host));
+            } catch (Exception ignored) { }
+        }
+
+        private void learnApp(String pkg) {
+            if (!"atv".equals(kind) || pkg == null || !worthLearning(pkg)) return;
+            loadSeen();
+            synchronized (this) {
+                JSONArray old = apps == null ? new JSONArray() : apps;
+                JSONArray a = new JSONArray();
+                JSONObject me = null;
+                for (int i = 0; i < old.length(); i++) {
+                    JSONObject o = old.optJSONObject(i);
+                    if (o == null) continue;
+                    if (pkg.equals(o.optString("id"))) me = o;
+                    else a.put(o);
+                }
+                if (me != null && old.length() > 0 && old.optJSONObject(0) == me) return; // أول واحد أصلًا
+                boolean fresh = me == null;
+                if (fresh) me = obj("id", pkg, "title", "", "icon", "");
+                // الأحدث الأول، وبحد أقصى 40
+                JSONArray out = new JSONArray().put(me);
+                for (int i = 0; i < a.length() && out.length() < 40; i++) out.put(a.opt(i));
+                saveSeen(out);
+                if (fresh) {
+                    onLgLog("apps: learned " + pkg);
+                    fetchAppInfo(pkg);
+                }
+            }
+        }
+
+        /** الاسم والصورة من صفحة التطبيق على Google Play (من الموبايل). */
+        private void fetchAppInfo(final String pkg) {
+            new Thread(new Runnable() {
+                public void run() {
+                    String[] info = playInfo(pkg);
+                    if (info == null) return;
+                    synchronized (Dev.this) {
+                        JSONArray a = apps;
+                        if (a == null) return;
+                        for (int i = 0; i < a.length(); i++) {
+                            JSONObject o = a.optJSONObject(i);
+                            if (o == null || !pkg.equals(o.optString("id"))) continue;
+                            try {
+                                if (!info[0].isEmpty()) o.put("title", info[0]);
+                                if (!info[1].isEmpty()) o.put("icon", info[1]);
+                            } catch (Exception ignored) { }
+                            saveSeen(a);
+                            return;
+                        }
+                    }
+                }
+            }, "appinfo").start();
         }
 
         // ---- LgClient.Events

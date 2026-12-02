@@ -445,8 +445,11 @@ h3 { font-size: 14px; margin: 16px 0 10px; color: var(--muted); font-weight: 600
 .lg-allow svg { width: 34px; height: 34px; color: var(--accent); }
 .lg-allow b { background: var(--accent); color: var(--on-accent); padding: 6px 14px; border-radius: 10px; animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 50% { transform: scale(1.12); } }
-.app i.has-img { background: #fff !important; overflow: hidden; }
-.app i img { width: 100%; height: 100%; object-fit: cover; }
+.app i { position: relative; overflow: hidden; }
+.app i.has-img { background: #fff !important; }
+.app i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.app i.has-img img { opacity: 1; }
+.apps .apps-hint { grid-column: 1 / -1; margin: 4px 2px 0; line-height: 1.5; }
 .kind-lg .add-app { display: none; }
 
 .diag { margin-top: 14px; }

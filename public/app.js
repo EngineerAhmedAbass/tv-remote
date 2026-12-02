@@ -343,8 +343,11 @@ function renderShortcuts() {
       items = state.tvApps.slice().sort((a, b) => score(a) - score(b)).slice(0, 6)
         .map((a, i) => ({ label: a.title, icon: a.icon, glyph: (a.title || '?').charAt(0), color: APP_COLORS[i % APP_COLORS.length], go: () => TV.launch('lg:' + a.id) }));
     } else {
-      items = BUILTIN_APPS.concat(customApps()).slice(0, 6)
-        .map((a, i) => ({ label: a.label, glyph: a.glyph || a.label.charAt(0), color: a.color || APP_COLORS[i % APP_COLORS.length], go: () => TV.launch(a.link) }));
+      // الأساسيين الأول، وبعدهم اللي اتفتح على التليفزيون مؤخرًا
+      const learned = learnedApps();
+      const base = BUILTIN_APPS.slice(0, Math.max(3, 6 - learned.length));
+      items = base.concat(learned, customApps()).slice(0, 6)
+        .map((a, i) => ({ label: a.label, icon: a.icon, glyph: a.glyph || a.label.charAt(0), color: a.color || APP_COLORS[i % APP_COLORS.length], go: () => TV.launch(a.link) }));
     }
   }
   items.forEach(a => {
@@ -929,7 +932,7 @@ function renderInputs() {
 
 function appLabel(pkg) {
   const tvApp = state.tvApps.find(a => a.id === pkg);
-  if (tvApp) return '▶ ' + tvApp.title;
+  if (tvApp && tvApp.title) return '▶ ' + tvApp.title;
   const custom = customApps().find(a => a.link === 'market://launch?id=' + pkg);
   return '▶ ' + (PKG_NAMES[pkg] || (custom && custom.label) || pkg);
 }
@@ -990,30 +993,69 @@ function renderRcvKeys(grid) {
     grid.appendChild(b);
   });
 }
+// اسم مقروء من اسم الباكدج لحد ما ييجي الاسم الحقيقي من Google Play
+function pkgTitle(pkg) {
+  if (PKG_NAMES[pkg]) return PKG_NAMES[pkg];
+  const parts = pkg.split('.').filter(p => !/^(com|net|org|tv|app|android|apps|www|io|co)$/i.test(p));
+  const w = parts.length ? parts[parts.length - 1] : pkg;
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+function hiddenApps() {
+  try { return JSON.parse(localStorage.getItem('hiddenApps') || '[]'); } catch (_) { return []; }
+}
+// التطبيقات اللي الريموت اتعلمها من التليفزيون (Android TV): كل تطبيق اتفتح عليه
+function learnedApps() {
+  if (state.kind !== 'atv') return [];
+  const hidden = hiddenApps(), custom = customApps().map(a => a.link);
+  return (state.tvApps || []).filter(a => a.id && !hidden.includes(a.id) && !custom.includes('market://launch?id=' + a.id))
+    .map((a, i) => ({ label: a.title || pkgTitle(a.id), icon: a.icon, link: 'market://launch?id=' + a.id, pkg: a.id,
+      learned: true, color: APP_COLORS[(i + 3) % APP_COLORS.length] }));
+}
 function renderApps() {
   const grid = $('#appsGrid');
   grid.innerHTML = '';
   if (state.kind === 'rcv') return renderRcvKeys(grid);
   if (state.kind === 'lg') return renderTvApps(grid);
   const custom = customApps();
-  BUILTIN_APPS.concat(custom.map(a => Object.assign({ custom: true }, a))).forEach(a => {
+  const learned = learnedApps();
+  BUILTIN_APPS.concat(learned, custom.map(a => Object.assign({ custom: true }, a))).forEach(a => {
     const b = document.createElement('button');
     b.className = 'app';
     b.innerHTML = '<i></i><span></span>';
     const ic = $('i', b);
     ic.textContent = a.glyph || a.label.trim().charAt(0).toUpperCase();
     ic.style.background = a.color || '#3a4256';
+    if (a.icon) { // أول حرف بيفضل تحت لحد ما الصورة تحمّل فعلًا
+      const img = document.createElement('img');
+      img.alt = '';
+      img.onload = () => { if (img.naturalWidth > 0) ic.classList.add('has-img'); else img.remove(); };
+      img.onerror = () => img.remove();
+      img.src = a.icon;
+      ic.appendChild(img);
+    }
     $('span', b).textContent = a.label;
     b.onclick = () => { buzz(); TV.launch(a.link); closeSheet(); toast(T('بيفتح ') + a.label + '…'); };
-    if (a.custom) {
+    if (a.custom || a.learned) {
       const rm = document.createElement('span');
       rm.className = 'rm';
       rm.innerHTML = '<svg><use href="#i-x"/></svg>';
-      rm.onclick = (ev) => { ev.stopPropagation(); saveCustom(customApps().filter(x => x.link !== a.link)); renderApps(); };
+      rm.onclick = (ev) => {
+        ev.stopPropagation();
+        if (a.custom) saveCustom(customApps().filter(x => x.link !== a.link));
+        else try { localStorage.setItem('hiddenApps', JSON.stringify(hiddenApps().concat(a.pkg))); } catch (_) {}
+        renderApps();
+        renderShortcuts();
+      };
       b.appendChild(rm);
     }
     grid.appendChild(b);
   });
+  if (state.kind === 'atv' && !learned.length) {
+    const p = document.createElement('p');
+    p.className = 'muted small apps-hint';
+    p.textContent = T('أي تطبيق تفتحه على التليفزيون (حتى من الريموت الأصلي) هيتضاف هنا لوحده باسمه وصورته.');
+    grid.appendChild(p);
+  }
 }
 $('#addAppForm').onsubmit = (ev) => {
   ev.preventDefault();
