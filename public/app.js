@@ -70,6 +70,13 @@ window.onTv = (e) => {
       state.tvInputs = e.list || [];
       if (state.sheet === 'inputSheet') renderInputs();
       break;
+    case 'adb':
+      if (e.host && e.host !== state.host) break;
+      state.adb = e;
+      if (e.state === 'done') toast(+e.count ? T('اتضاف ') + e.count + T(' تطبيق') : T('كل التطبيقات موجودة أصلًا'));
+      if (e.state === 'approve') toast(T('وافق على الرسالة اللي على التليفزيون'));
+      if (state.sheet === 'appsSheet') renderAdb();
+      break;
     case 'apps':
       state.tvApps = e.list || [];
       renderShortcuts();
@@ -1056,6 +1063,46 @@ function renderApps() {
     p.textContent = T('أي تطبيق تفتحه على التليفزيون (حتى من الريموت الأصلي) هيتضاف هنا لوحده باسمه وصورته.');
     grid.appendChild(p);
   }
+  if (state.kind === 'atv') {
+    const box = document.createElement('div');
+    box.className = 'adb-box';
+    box.id = 'adbBox';
+    grid.appendChild(box);
+    renderAdb();
+  }
+}
+// كل التطبيقات مرة واحدة عن طريق ADB (USB debugging على التليفزيون)
+const ADB_STEPS = [
+  'على التليفزيون: الإعدادات ← النظام ← حول (في Mi Box: الإعدادات ← تفضيلات الجهاز ← حول).',
+  'انزل لـ «Android TV OS build» (أو «الإصدار») ودوس عليه 7 مرات ورا بعض لحد ما يقول إنك بقيت مطوّر.',
+  'ارجع خطوة وادخل «خيارات المطوّرين» (Developer options) وشغّل «تصحيح أخطاء USB» (USB debugging). لو لقيت «تصحيح الأخطاء عبر الشبكة» شغّله هو كمان.',
+  'ارجع هنا ودوس «هات كل التطبيقات». هتطلع رسالة على التليفزيون «Allow USB debugging?»: علّم على «Always allow» ودوس OK.',
+];
+function renderAdb() {
+  const box = $('#adbBox');
+  if (!box) return;
+  const a = state.adb && state.adb.host === state.host ? state.adb : {};
+  const busy = a.state === 'connecting' || a.state === 'approve';
+  const msg = {
+    connecting: T('بيتصل بالتليفزيون…'),
+    approve: T('وافق على رسالة «Allow USB debugging?» اللي على التليفزيون (علّم على Always allow).'),
+    done: T('تمام — التطبيقات اتجابت. الأسماء والصور بتيجي من Google Play في ثواني.'),
+  }[a.state] || ({
+    refused: T('التليفزيون مش فاتح ADB. فعّل «تصحيح أخطاء USB» بالخطوات اللي تحت وجرّب تاني.'),
+    denied: T('التليفزيون رفض. دوس تاني ووافق على الرسالة اللي على الشاشة.'),
+    timeout: T('محدش وافق على الرسالة اللي على التليفزيون. جرّب تاني.'),
+    proto: T('حصلت مشكلة في الاتصال. جرّب تاني.'),
+  }[a.reason] || '');
+  box.innerHTML = '<button class="btn primary adb-btn" type="button"></button><p class="small adb-msg"></p>'
+    + '<details class="adb-help"' + (a.reason === 'refused' ? ' open' : '') + '><summary></summary><ol></ol></details>';
+  const b = $('.adb-btn', box);
+  b.textContent = busy ? T('استنى…') : T('هات كل التطبيقات من التليفزيون');
+  b.disabled = busy;
+  b.onclick = () => { buzz(); state.adb = { state: 'connecting', host: state.host }; renderAdb(); TV.adbScan(); };
+  $('.adb-msg', box).textContent = msg;
+  $('.adb-msg', box).hidden = !msg;
+  $('summary', box).textContent = T('إزاي أفعّل USB debugging؟ (مرة واحدة بس)');
+  ADB_STEPS.forEach(t => { const li = document.createElement('li'); li.textContent = T(t); $('ol', box).appendChild(li); });
 }
 $('#addAppForm').onsubmit = (ev) => {
   ev.preventDefault();

@@ -697,3 +697,11 @@ h3 { font-size: 14px; margin: 16px 0 10px; color: var(--muted); font-weight: 600
 [data-theme="teal"] #remote .ok { text-shadow: 0 0 12px rgba(111, 247, 234, .7); }
 [data-theme="teal"] .ok:active, [data-theme="teal"] .ok.pressed { background: radial-gradient(circle at 50% 30%, #2fe0cf, #128a80); color: #00211e; text-shadow: none; }
 [data-theme="teal"] .pill { background: var(--glass), var(--panel); }
+
+.apps .adb-box { grid-column: 1 / -1; margin-top: 8px; padding: 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); }
+.adb-box .adb-btn { width: 100%; }
+.adb-box .adb-msg { margin: 8px 2px 0; line-height: 1.5; }
+.adb-box .adb-help { margin-top: 8px; }
+.adb-box .adb-help summary { cursor: pointer; font-size: 13px; opacity: .8; }
+.adb-box .adb-help ol { margin: 8px 0 0; padding-inline-start: 20px; font-size: 13px; line-height: 1.6; opacity: .85; }
+.adb-box .adb-help li { margin-bottom: 4px; }

@@ -379,8 +379,22 @@ public class MainActivity extends Activity {
                 "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + pkg + ";end",
         };
         final int saved = prefs.getInt("lfmt:" + pkg, -1);
+        final boolean adb = prefs.getBoolean("adbOk:" + d.host, false);
         new Thread(new Runnable() {
             public void run() {
+                if (adb) {
+                    Adb a = null;
+                    try {
+                        a = adbConnect(d.host);
+                        a.launch(pkg);
+                        onLgLog("launch " + pkg + ": via adb");
+                        return;
+                    } catch (IOException e) {
+                        onLgLog("launch " + pkg + " via adb failed: " + e);
+                    } finally {
+                        if (a != null) a.close();
+                    }
+                }
                 java.util.List<Integer> order = new java.util.ArrayList<>();
                 if (saved >= 0 && saved < forms.length) order.add(saved);
                 for (int i = 0; i < forms.length; i++) if (i != saved) order.add(i);
@@ -406,6 +420,21 @@ public class MainActivity extends Activity {
                 emit(obj("type", "error", "msg", L.t("التطبيق مش راضي يفتح من الريموت — اتأكد إنه متسطب على التليفزيون")));
             }
         }, "launch").start();
+    }
+
+    private static final java.util.concurrent.ExecutorService APP_INFO = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    private Adb adbConnect(final String host) throws IOException {
+        Adb.KeyStore ks = new Adb.KeyStore() {
+            public String get(String k) { return prefs.getString(k, null); }
+
+            public void put(String k, String v) { prefs.edit().putString(k, v).apply(); }
+        };
+        return Adb.connect(host, 5555, ks, Build.MODEL + "@tvremote", new Adb.Prompt() {
+            public void waitingForApproval() {
+                emit(obj("type", "adb", "state", "approve", "host", host));
+            }
+        });
     }
 
     /** تطبيقات النظام (الشاشة الرئيسية والإعدادات…) واللي موجودة أصلًا في القايمة مش بنحفظها. */
@@ -991,6 +1020,14 @@ public class MainActivity extends Activity {
             send(new IoTask() { public void run(Remote c) throws IOException { c.launch(link); } });
         }
 
+        /** يجيب كل التطبيقات المتسطبة على Android TV عن طريق ADB (لازم USB debugging يبقى شغال). */
+        @JavascriptInterface
+        public void adbScan() {
+            final Dev d = active;
+            if (d == null || !"atv".equals(d.kind)) return;
+            d.adbScan();
+        }
+
         @JavascriptInterface
         public void vibrate(int ms) {
             try {
@@ -1523,7 +1560,7 @@ public class MainActivity extends Activity {
 
         /** الاسم والصورة من صفحة التطبيق على Google Play (من الموبايل). */
         private void fetchAppInfo(final String pkg) {
-            new Thread(new Runnable() {
+            APP_INFO.execute(new Runnable() {
                 public void run() {
                     String[] info = playInfo(pkg);
                     if (info == null) return;
@@ -1542,7 +1579,51 @@ public class MainActivity extends Activity {
                         }
                     }
                 }
-            }, "appinfo").start();
+            });
+        }
+
+        /** كل التطبيقات اللي ليها أيقونة على التليفزيون، عن طريق ADB. */
+        void adbScan() {
+            new Thread(new Runnable() {
+                public void run() {
+                    emit(obj("type", "adb", "state", "connecting", "host", host));
+                    Adb a = null;
+                    try {
+                        a = adbConnect(host);
+                        java.util.Set<String> pkgs = a.launchableApps();
+                        prefs.edit().putBoolean("adbOk:" + host, true).apply();
+                        onLgLog("adb: " + pkgs.size() + " apps: " + pkgs);
+                        loadSeen();
+                        int added = 0;
+                        synchronized (Dev.this) {
+                            JSONArray list = apps == null ? new JSONArray() : apps;
+                            java.util.Set<String> have = new java.util.HashSet<>();
+                            for (int i = 0; i < list.length(); i++) {
+                                JSONObject o = list.optJSONObject(i);
+                                if (o != null) have.add(o.optString("id"));
+                            }
+                            java.util.List<String> fresh = new java.util.ArrayList<>();
+                            for (String p : pkgs) {
+                                if (!worthLearning(p) || have.contains(p)) continue;
+                                list.put(obj("id", p, "title", "", "icon", ""));
+                                fresh.add(p);
+                            }
+                            added = fresh.size();
+                            saveSeen(list);
+                            for (String p : fresh) fetchAppInfo(p);
+                        }
+                        emit(obj("type", "adb", "state", "done", "count", String.valueOf(added), "host", host));
+                    } catch (Adb.AdbException e) {
+                        onLgLog("adb: " + e.reason + " " + e.getMessage());
+                        emit(obj("type", "adb", "state", "error", "reason", e.reason, "host", host));
+                    } catch (IOException e) {
+                        onLgLog("adb: " + e);
+                        emit(obj("type", "adb", "state", "error", "reason", "proto", "host", host));
+                    } finally {
+                        if (a != null) a.close();
+                    }
+                }
+            }, "adb").start();
         }
 
         // ---- LgClient.Events
