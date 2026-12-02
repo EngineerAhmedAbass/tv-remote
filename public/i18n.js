@@ -268,5 +268,6 @@ window.I18N_EN = {
  "الكتابة بالصوت مش متاحة": "Voice typing isn't available",
  "راجع الكلام ودوس «ابعت»": "Check the text and tap “Send”",
  "فيروزي": "Teal",
- "قول اللي عايز تكتبه على التليفزيون": "Say what you want to type on the TV"
+ "قول اللي عايز تكتبه على التليفزيون": "Say what you want to type on the TV",
+ "التطبيق مش راضي يفتح من الريموت — اتأكد إنه متسطب على التليفزيون": "The app won't open from the remote — make sure it's installed on the TV"
 };

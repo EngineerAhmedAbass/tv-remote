@@ -365,6 +365,49 @@ public class MainActivity extends Activity {
         });
     }
 
+    /**
+     * فتح تطبيق برقمه (package) على Android TV. رابط market://launch مش بيشتغل على كل
+     * الأجهزة (على Mi Box بيفضل في المتجر)، فبنجرب كذا شكل ونتأكد من التطبيق اللي
+     * اتفتح فعلًا (التليفزيون بيبلّغ بيه)، ونفتكر الشكل اللي اشتغل لكل تطبيق.
+     */
+    private void launchPackage(final Dev d, final TvClient c, final String pkg) {
+        lastUse = System.currentTimeMillis();
+        final String[] forms = {
+                "market://launch?id=" + pkg,
+                "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LEANBACK_LAUNCHER;package=" + pkg + ";end",
+                "android-app://" + pkg,
+                "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + pkg + ";end",
+        };
+        final int saved = prefs.getInt("lfmt:" + pkg, -1);
+        new Thread(new Runnable() {
+            public void run() {
+                java.util.List<Integer> order = new java.util.ArrayList<>();
+                if (saved >= 0 && saved < forms.length) order.add(saved);
+                for (int i = 0; i < forms.length; i++) if (i != saved) order.add(i);
+                for (int i : order) {
+                    if (!c.isConnected()) return;
+                    try {
+                        c.launch(forms[i]);
+                    } catch (IOException e) {
+                        onLgLog("launch " + pkg + " form " + i + " failed: " + e);
+                        continue;
+                    }
+                    // نستنى التليفزيون يقول إيه اللي مفتوح
+                    for (int t = 0; t < 14; t++) {
+                        try { Thread.sleep(250); } catch (InterruptedException e) { return; }
+                        if (pkg.equals(d.app)) {
+                            onLgLog("launch " + pkg + ": opened with form " + i);
+                            if (i != saved) prefs.edit().putInt("lfmt:" + pkg, i).apply();
+                            return;
+                        }
+                    }
+                    onLgLog("launch " + pkg + ": form " + i + " did not open it (now: " + d.app + ")");
+                }
+                emit(obj("type", "error", "msg", L.t("التطبيق مش راضي يفتح من الريموت — اتأكد إنه متسطب على التليفزيون")));
+            }
+        }, "launch").start();
+    }
+
     /** ⇄ في الويدجت: الجهاز اللي بعده. */
     private void nextDevice() {
         java.util.List<Dev> list = devList();
@@ -866,6 +909,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void launch(final String link) {
+            final Dev d = active;
+            final Remote r = remote;
+            String pre = "market://launch?id=";
+            if (d != null && r instanceof TvClient && r.isConnected() && link != null && link.startsWith(pre)) {
+                launchPackage(d, (TvClient) r, link.substring(pre.length()).trim());
+                return;
+            }
             send(new IoTask() { public void run(Remote c) throws IOException { c.launch(link); } });
         }
 
