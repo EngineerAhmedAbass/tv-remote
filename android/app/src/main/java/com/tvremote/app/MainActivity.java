@@ -440,12 +440,12 @@ public class MainActivity extends Activity {
     /** تطبيقات النظام (الشاشة الرئيسية والإعدادات…) واللي موجودة أصلًا في القايمة مش بنحفظها. */
     static boolean worthLearning(String pkg) {
         if (pkg.isEmpty() || pkg.equals("android")) return false;
+        if (pkg.equals("com.android.vending")) return true; // Google Play: ليها أيقونة في القايمة
         String[] skip = {"com.android.", "com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx",
                 "com.google.android.leanbacklauncher", "com.google.android.katniss", "com.google.android.gms",
                 "com.google.android.tungsten", "com.google.android.backdrop", "com.google.android.tv.",
                 "com.google.android.apps.tv.", "com.google.android.inputmethod", "com.google.android.leanback.ime",
-                "com.google.android.youtube.tv", "com.netflix.ninja", "net.mbc.shahidTV", "com.stream.iptv",
-                "com.amazon.amazonvideo.livingroom", "com.spotify.tv.android", "com.mitv.", "com.xiaomi.",
+                "com.mitv.", "com.xiaomi.",
                 "com.droidlogic", "com.mediatek", "com.amlogic", "com.tvremote."};
         for (String k : skip) if (pkg.startsWith(k)) return false;
         return pkg.indexOf('.') > 0;
@@ -1600,12 +1600,15 @@ public class MainActivity extends Activity {
                             java.util.Set<String> have = new java.util.HashSet<>();
                             for (int i = 0; i < list.length(); i++) {
                                 JSONObject o = list.optJSONObject(i);
-                                if (o != null) have.add(o.optString("id"));
+                                if (o == null) continue;
+                                have.add(o.optString("id"));
+                                // "adb" = متسطب فعلًا (الواجهة بتخبّي الأساسيين اللي مش متسطبين)
+                                if (pkgs.contains(o.optString("id"))) try { o.put("src", "adb"); } catch (Exception ignored) { }
                             }
                             java.util.List<String> fresh = new java.util.ArrayList<>();
                             for (String p : pkgs) {
                                 if (!worthLearning(p) || have.contains(p)) continue;
-                                list.put(obj("id", p, "title", "", "icon", ""));
+                                list.put(obj("id", p, "title", "", "icon", "", "src", "adb"));
                                 fresh.add(p);
                             }
                             added = fresh.size();

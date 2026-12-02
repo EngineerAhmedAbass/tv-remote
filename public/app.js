@@ -342,18 +342,16 @@ function renderShortcuts() {
   let items = [];
   if (state.kind === 'rcv') {
     $('#scTitle').textContent = T('اختصارات الريسيفر');
-    items = RCV_KEYS.slice(0, 6).map((k, i) => ({ label: k.label, glyph: k.glyph, color: APP_COLORS[i % APP_COLORS.length], go: () => TV.rawKey(k.code) }));
+    items = RCV_KEYS.map((k, i) => ({ label: k.label, glyph: k.glyph, color: APP_COLORS[i % APP_COLORS.length], go: () => TV.rawKey(k.code) }));
   } else {
     $('#scTitle').textContent = T('اختصارات التطبيقات');
     if (state.kind === 'lg' && state.tvApps.length) {
       const score = a => { const s = (a.id + ' ' + a.title).toLowerCase(); const i = PREFERRED.findIndex(p => s.includes(p)); return i < 0 ? 99 : i; };
-      items = state.tvApps.slice().sort((a, b) => score(a) - score(b)).slice(0, 6)
+      items = state.tvApps.slice().sort((a, b) => score(a) - score(b))
         .map((a, i) => ({ label: a.title, icon: a.icon, glyph: (a.title || '?').charAt(0), color: APP_COLORS[i % APP_COLORS.length], go: () => TV.launch('lg:' + a.id) }));
     } else {
-      // الأساسيين الأول، وبعدهم اللي اتفتح على التليفزيون مؤخرًا
-      const learned = learnedApps();
-      const base = BUILTIN_APPS.slice(0, Math.max(3, 6 - learned.length));
-      items = base.concat(learned, customApps()).slice(0, 6)
+      // كل التطبيقات في صف واحد بيتسحب: الأساسيين، وبعدهم اللي على التليفزيون، وبعدهم اللي ضفتها
+      items = builtinApps().concat(learnedApps(), customApps())
         .map((a, i) => ({ label: a.label, icon: a.icon, glyph: a.glyph || a.label.charAt(0), color: a.color || APP_COLORS[i % APP_COLORS.length], go: () => TV.launch(a.link) }));
     }
   }
@@ -893,13 +891,13 @@ try { $('#liveType').checked = localStorage.getItem('live') === '1'; } catch (_)
 
 /* ----------------------------------------------------------- التطبيقات */
 const BUILTIN_APPS = [
-  { label: 'YouTube', link: 'https://www.youtube.com', color: '#ff0033', glyph: '▶' },
-  { label: 'Netflix', link: 'https://www.netflix.com/title', color: '#e50914', glyph: 'N' },
-  { label: 'Shahid', link: 'market://launch?id=net.mbc.shahidTV', color: '#18c37e', glyph: T('ش') },
-  { label: 'STREAM IPTV', link: 'market://launch?id=com.stream.iptv', color: '#7b5cff', glyph: 'TV' },
-  { label: 'Prime Video', link: 'https://app.primevideo.com', color: '#1399ff', glyph: 'P' },
-  { label: 'Spotify', link: 'spotify://', color: '#1db954', glyph: '♫' },
-  { label: 'Google Play', link: 'market://launch?id=com.android.vending', color: '#01875f', glyph: '◆' },
+  { label: 'YouTube', link: 'https://www.youtube.com', color: '#ff0033', glyph: '▶', pkg: 'com.google.android.youtube.tv' },
+  { label: 'Netflix', link: 'https://www.netflix.com/title', color: '#e50914', glyph: 'N', pkg: 'com.netflix.ninja' },
+  { label: 'Shahid', link: 'market://launch?id=net.mbc.shahidTV', color: '#18c37e', glyph: T('ش'), pkg: 'net.mbc.shahidTV' },
+  { label: 'STREAM IPTV', link: 'market://launch?id=com.stream.iptv', color: '#7b5cff', glyph: 'TV', pkg: 'com.stream.iptv' },
+  { label: 'Prime Video', link: 'https://app.primevideo.com', color: '#1399ff', glyph: 'P', pkg: 'com.amazon.amazonvideo.livingroom' },
+  { label: 'Spotify', link: 'spotify://', color: '#1db954', glyph: '♫', pkg: 'com.spotify.tv.android' },
+  { label: 'Google Play', link: 'market://launch?id=com.android.vending', color: '#01875f', glyph: '◆', pkg: 'com.android.vending' },
 ];
 const PKG_NAMES = {
   'com.google.android.youtube.tv': 'YouTube', 'com.netflix.ninja': 'Netflix', 'net.mbc.shahidTV': 'Shahid',
@@ -1013,10 +1011,18 @@ function hiddenApps() {
 // التطبيقات اللي الريموت اتعلمها من التليفزيون (Android TV): كل تطبيق اتفتح عليه
 function learnedApps() {
   if (state.kind !== 'atv') return [];
-  const hidden = hiddenApps(), custom = customApps().map(a => a.link);
-  return (state.tvApps || []).filter(a => a.id && !hidden.includes(a.id) && !custom.includes('market://launch?id=' + a.id))
+  const hidden = hiddenApps(), custom = customApps().map(a => a.link), builtin = BUILTIN_APPS.map(a => a.pkg);
+  return (state.tvApps || []).filter(a => a.id && !hidden.includes(a.id) && !builtin.includes(a.id) && !custom.includes('market://launch?id=' + a.id))
     .map((a, i) => ({ label: a.title || pkgTitle(a.id), icon: a.icon, link: 'market://launch?id=' + a.id, pkg: a.id,
       learned: true, color: APP_COLORS[(i + 3) % APP_COLORS.length] }));
+}
+// الأساسيين بصورتهم الحقيقية (لو التليفزيون قال عليهم)، ولو عرفنا المتسطب بـ ADB بنخبّي اللي مش موجود
+function builtinApps() {
+  if (state.kind !== 'atv') return BUILTIN_APPS;
+  const tv = state.tvApps || [];
+  const installedKnown = tv.some(a => a.src === 'adb');
+  return BUILTIN_APPS.filter(b => !installedKnown || tv.some(a => a.id === b.pkg))
+    .map(b => { const t = tv.find(a => a.id === b.pkg); return t && t.icon ? Object.assign({}, b, { icon: t.icon }) : b; });
 }
 function renderApps() {
   const grid = $('#appsGrid');
@@ -1025,7 +1031,7 @@ function renderApps() {
   if (state.kind === 'lg') return renderTvApps(grid);
   const custom = customApps();
   const learned = learnedApps();
-  BUILTIN_APPS.concat(learned, custom.map(a => Object.assign({ custom: true }, a))).forEach(a => {
+  builtinApps().concat(learned, custom.map(a => Object.assign({ custom: true }, a))).forEach(a => {
     const b = document.createElement('button');
     b.className = 'app';
     b.innerHTML = '<i></i><span></span>';
