@@ -165,13 +165,16 @@ try {
       <span class="ripple" id="ripple"></span>
     </div>
     <button class="mode-toggle" id="modeToggle" aria-label="تبديل لوحة اللمس"><svg><use href="#i-pad"/></svg></button>
+    <!-- رجوع / الرئيسية / القائمة: في الأركان حوالين الأسهم -->
+    <button class="pill corner c-ts" data-key="4" data-long><svg><use href="#i-back"/></svg><span>رجوع</span></button>
+    <button class="pill corner c-te" data-key="3"><svg><use href="#i-home"/></svg><span>الرئيسية</span></button>
+    <button class="pill corner c-be" data-key="82"><svg><use href="#i-menu"/></svg><span>القائمة</span></button>
   </div>
 
-  <!-- رجوع / الرئيسية / القائمة -->
-  <div class="sys-row">
-    <button class="pill" data-key="4" data-long><svg><use href="#i-back"/></svg><span>رجوع</span></button>
-    <button class="pill" data-key="3"><svg><use href="#i-home"/></svg><span>الرئيسية</span></button>
-    <button class="pill" data-key="82"><svg><use href="#i-menu"/></svg><span>القائمة</span></button>
+  <!-- اختصارات التطبيقات -->
+  <div class="shortcuts glass">
+    <div class="shead"><b id="scTitle">اختصارات التطبيقات</b><button class="slink" data-sheet="appsSheet">تعديل</button></div>
+    <div class="scgrid" id="scGrid"></div>
   </div>
 
   <!-- الميديا -->
@@ -181,12 +184,6 @@ try {
     <button data-key="85" class="mplay" aria-label="تشغيل/إيقاف"><svg><use href="#i-play"/></svg></button>
     <button data-key="87" aria-label="اللي جاي"><svg><use href="#i-next"/></svg></button>
     <button data-key="90" data-repeat aria-label="تقديم"><svg><use href="#i-ff"/></svg></button>
-  </div>
-
-  <!-- اختصارات التطبيقات -->
-  <div class="shortcuts glass">
-    <div class="shead"><b id="scTitle">اختصارات التطبيقات</b><button class="slink" data-sheet="appsSheet">تعديل</button></div>
-    <div class="scgrid" id="scGrid"></div>
   </div>
 
   <!-- كيبورد / أرقام / المصدر -->

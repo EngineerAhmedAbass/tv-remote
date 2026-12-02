@@ -707,3 +707,15 @@ h3 { font-size: 14px; margin: 16px 0 10px; color: var(--muted); font-weight: 600
 .adb-box .adb-help ol { margin: 8px 0 0; padding-inline-start: 20px; font-size: 13px; line-height: 1.6; opacity: .85; }
 .adb-box .adb-help li { margin-bottom: 4px; }
 .sc span, .app span:not(.rm) { unicode-bidi: plaintext; }
+
+/* رجوع / الرئيسية / القائمة في الأركان حوالين الأسهم */
+.nav-area .corner { position: absolute; flex: none; width: 58px; height: 58px; border-radius: 18px; font-size: 10px; gap: 2px; z-index: 1; }
+.nav-area .corner svg { width: 20px; height: 20px; }
+.nav-area .c-ts { top: 4px; inset-inline-start: 0; }
+.nav-area .c-te { top: 4px; inset-inline-end: 0; }
+.nav-area .c-be { bottom: 4px; inset-inline-end: 0; }
+#remote .mode-toggle { width: 58px; height: 58px; border-radius: 18px; }
+@media (max-width: 370px) {
+  .nav-area .corner, #remote .mode-toggle { width: 48px; height: 48px; border-radius: 15px; }
+  .nav-area .corner span { display: none; }
+}
