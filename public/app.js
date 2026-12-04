@@ -345,7 +345,7 @@ function renderShortcuts() {
     items = RCV_KEYS.map((k, i) => ({ label: k.label, glyph: k.glyph, color: APP_COLORS[i % APP_COLORS.length], go: () => TV.rawKey(k.code) }));
   } else {
     $('#scTitle').textContent = T('اختصارات التطبيقات');
-    if (state.kind === 'lg' && state.tvApps.length) {
+    if ((state.kind === 'lg' || state.kind === 'sam') && state.tvApps.length) {
       const score = a => { const s = (a.id + ' ' + a.title).toLowerCase(); const i = PREFERRED.findIndex(p => s.includes(p)); return i < 0 ? 99 : i; };
       items = state.tvApps.slice().sort((a, b) => score(a) - score(b))
         .map((a, i) => ({ label: a.title, icon: a.icon, glyph: (a.title || '?').charAt(0), color: APP_COLORS[i % APP_COLORS.length], go: () => TV.launch('lg:' + a.id) }));
@@ -379,7 +379,7 @@ function renderShortcuts() {
 /* ---------------- ابعت للتليفزيون (مشاركة لينك من أي تطبيق) ---------------- */
 let cast = null; // { url, title, pick, auto }
 function isYoutube(u) { return /(youtu\.be\/|youtube\.com\/(watch|shorts|live|embed))/.test(u); }
-function canCast(t) { return t.kind === 'lg' || t.kind === 'atv'; }
+function canCast(t) { return t.kind === 'lg' || t.kind === 'atv' || t.kind === 'sam'; }
 function checkShare() {
   let d = null;
   try { const s = TV.takeShare(); d = s ? JSON.parse(s) : null; } catch (_) {}
@@ -550,12 +550,12 @@ function devItem(host, name, saved, kind) {
   const b = document.createElement('button');
   b.className = 'dev';
   b.innerHTML = '<span class="ico"><svg><use href="#i-tv"/></svg></span><span class="meta"><b></b><small></small></span>';
-  $('b', b).textContent = name || (kind === 'lg' ? 'LG TV' : kind === 'rcv' ? T('ريسيفر') : 'Android TV');
+  $('b', b).textContent = name || (kind === 'lg' ? 'LG TV' : kind === 'sam' ? 'Samsung TV' : kind === 'rcv' ? T('ريسيفر') : 'Android TV');
   $('small', b).textContent = host;
   if (kind) {
     const tag = document.createElement('em');
     tag.className = 'kind ' + kind;
-    tag.textContent = kind === 'lg' ? 'LG' : kind === 'rcv' ? T('ريسيفر') : 'Android TV';
+    tag.textContent = kind === 'lg' ? 'LG' : kind === 'sam' ? 'Samsung' : kind === 'rcv' ? T('ريسيفر') : 'Android TV';
     $('.meta', b).appendChild(tag);
   }
   b.dataset.host = host;
@@ -639,12 +639,13 @@ function setKind(kind) {
   state.kind = kind;
   document.body.classList.toggle('kind-lg', kind === 'lg');
   document.body.classList.toggle('kind-rcv', kind === 'rcv');
+  document.body.classList.toggle('kind-sam', kind === 'sam');
   const appsTab = $('[data-sheet="appsSheet"] span');
   if (appsTab) appsTab.textContent = kind === 'rcv' ? T('زراير') : T('تطبيقات');
   $('#appsTitle').textContent = kind === 'rcv' ? T('زراير الريسيفر') : T('افتح تطبيق');
   $('#padHint').textContent = kind === 'lg' ? T('حرّك صباعك = ماوس • دوسة = كليك • صباعين = سكرول') : T('اسحب للتنقل • دوسة = OK');
-  $('#repairBtn').hidden = kind === 'lg' || kind === 'rcv';
-  if (kind !== 'lg') { state.tvApps = []; state.tvInputs = []; }
+  $('#repairBtn').hidden = kind === 'lg' || kind === 'rcv' || kind === 'sam';
+  if (kind !== 'lg' && kind !== 'sam') { state.tvApps = []; state.tvInputs = []; }
 }
 
 function show(id) {
@@ -674,7 +675,9 @@ function pairMode(lg) {
 function openLgPrompt() {
   pairMode(true);
   $('#pairErr').textContent = '';
-  $('#pairMsg').textContent = T('هتظهر رسالة على شاشة الـ LG — اختار «سماح / Accept» بريموت التليفزيون.');
+  $('#pairMsg').textContent = state.kind === 'sam'
+    ? T('هتظهر رسالة على شاشة السامسونج — اختار «سماح / Allow» بريموت التليفزيون.')
+    : T('هتظهر رسالة على شاشة الـ LG — اختار «سماح / Accept» بريموت التليفزيون.');
   if (state.sheet !== 'pairSheet') openSheet('pairSheet');
 }
 function openPair(force) {
@@ -743,7 +746,7 @@ $('#pairCancel').onclick = () => {
   }
 };
 $('#pairRetry').onclick = () => {
-  if (state.kind === 'lg') { closeSheet(true); TV.connect(state.host, state.name, 'lg'); return; }
+  if (state.kind === 'lg' || state.kind === 'sam') { closeSheet(true); TV.connect(state.host, state.name, state.kind); return; }
   TV.pairCancel(); openPair(true); // «كود جديد»
 };
 
@@ -1028,7 +1031,7 @@ function renderApps() {
   const grid = $('#appsGrid');
   grid.innerHTML = '';
   if (state.kind === 'rcv') return renderRcvKeys(grid);
-  if (state.kind === 'lg') return renderTvApps(grid);
+  if (state.kind === 'lg' || state.kind === 'sam') return renderTvApps(grid);
   const custom = customApps();
   const learned = learnedApps();
   builtinApps().concat(learned, custom.map(a => Object.assign({ custom: true }, a))).forEach(a => {
@@ -1144,7 +1147,9 @@ function openSheet(id) {
     $('#verText').textContent = v ? T('نسخة التطبيق ') + v : '';
     renderThemes();
     renderLinkBox();
-    $('#wolBox').hidden = state.kind !== 'lg' || !state.host;
+    $('#wolBox').hidden = (state.kind !== 'lg' && state.kind !== 'sam') || !state.host;
+    $('#wolHelpLg').hidden = state.kind === 'sam';
+    $('#wolHelpSam').hidden = state.kind !== 'sam';
     try { $('#macInput').value = TV.getMac(); } catch (_) {}
     try { $('#diagText').textContent = TV.diagnostics(); } catch (_) { $('#diagText').textContent = ''; }
   }

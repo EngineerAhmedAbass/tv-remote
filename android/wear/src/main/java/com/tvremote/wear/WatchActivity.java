@@ -197,11 +197,11 @@ public class WatchActivity extends Activity implements MessageClient.OnMessageRe
     }
 
     private static String kindLabel(String k) {
-        return "lg".equals(k) ? "LG" : "rcv".equals(k) ? "RCV" : k.isEmpty() ? "" : "TV";
+        return "lg".equals(k) ? "LG" : "sam".equals(k) ? "SAM" : "rcv".equals(k) ? "RCV" : k.isEmpty() ? "" : "TV";
     }
 
     private static int kindColor(String k) {
-        return "lg".equals(k) ? 0xFFA50034 : "rcv".equals(k) ? 0xFF0B7A75 : 0xFF2F6FD6;
+        return "lg".equals(k) ? 0xFFA50034 : "sam".equals(k) ? 0xFF1428A0 : "rcv".equals(k) ? 0xFF0B7A75 : 0xFF2F6FD6;
     }
 
     private static int stateColor(String st) {

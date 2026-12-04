@@ -324,8 +324,10 @@ try {
   </div>
   <div class="wol" id="wolBox" hidden>
     <h3>تشغيل التليفزيون وهو مقفول</h3>
-    <p class="muted small">التطبيق بيحفظ عنوان الـ MAC لوحده. لو مش متحفظ، اكتبه من التليفزيون:
+    <p class="muted small" id="wolHelpLg">التطبيق بيحفظ عنوان الـ MAC لوحده. لو مش متحفظ، اكتبه من التليفزيون:
       الإعدادات ← الشبكة ← اتصال Wi-Fi ← إعدادات Wi-Fi المتقدمة. ولازم تفعّل: عام ← الأجهزة ← <b>التشغيل عن طريق Wi-Fi</b>.</p>
+    <p class="muted small" id="wolHelpSam" hidden>التطبيق بيحفظ عنوان الـ MAC لوحده. ولازم تفعّل في السامسونج:
+      الإعدادات ← عام ← الشبكة ← إعدادات الخبراء ← <b>التشغيل باستخدام الهاتف المحمول</b> (Power On with Mobile).</p>
     <form class="ip-row" id="macForm" autocomplete="off">
       <input id="macInput" dir="ltr" spellcheck="false" placeholder="a8:23:fe:12:34:56">
       <button class="btn primary" type="submit">حفظ</button>

@@ -288,5 +288,12 @@ window.I18N_EN = {
  "استنى…": "Wait…",
  "هات كل التطبيقات من التليفزيون": "Get all apps from the TV",
  "إزاي أفعّل USB debugging؟ (مرة واحدة بس)": "How do I turn on USB debugging? (one time only)",
+ "هتظهر رسالة على شاشة السامسونج — اختار «سماح / Allow» بريموت التليفزيون.": "A message will appear on the Samsung screen — choose “Allow” with the TV's remote.",
+ "التليفزيون رفض الموبايل": "The TV refused this phone",
+ "محدش وافق على الرسالة اللي على التليفزيون": "Nobody accepted the message on the TV",
+ "التليفزيون ده مش بيسمح نحدد الصوت برقم — استخدم + و −": "This TV doesn't allow setting the volume to a number — use + and −",
+ "التطبيق بيحفظ عنوان الـ MAC لوحده. ولازم تفعّل في السامسونج: الإعدادات ← عام ← الشبكة ← إعدادات الخبراء ←": "The app saves the MAC address by itself. On the Samsung, enable: Settings → General → Network → Expert Settings →",
+ "التشغيل باستخدام الهاتف المحمول": "Power On with Mobile",
+ "(Power On with Mobile).": "",
  "التطبيق مش راضي يفتح من الريموت — اتأكد إنه متسطب على التليفزيون": "The app won't open from the remote — make sure it's installed on the TV"
 };

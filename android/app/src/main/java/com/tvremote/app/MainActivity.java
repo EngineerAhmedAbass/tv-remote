@@ -185,7 +185,8 @@ public class MainActivity extends Activity {
         String sc = u.getScheme(), h = u.getHost();
         if (h == null || !("http".equals(sc) || "https".equals(sc)) || !isLocalIp(h)) return null;
         String url = u.toString();
-        byte[] data = iconCache.get(url);
+        byte[] data = SamsungClient.ICONS.get(url); // أيقونات سامسونج جت من التليفزيون نفسه
+        if (data == null) data = iconCache.get(url);
         String type = "image/png";
         if (data == null) {
             HttpURLConnection c = null;
@@ -302,7 +303,7 @@ public class MainActivity extends Activity {
                 if (code == 0) return;
                 Remote r = remote;
                 Dev d = active;
-                if ((r != null && r.isConnected()) || (code == 26 && "lg".equals(kind))) {
+                if ((r != null && r.isConnected()) || (code == 26 && wakesByWifi(kind))) {
                     keyDirect(code, TvClient.SHORT); // متوصل (أو LG مقفول: بنشغله بالواي فاي)
                     return;
                 }
@@ -737,6 +738,10 @@ public class MainActivity extends Activity {
                             ((LgClient) c).setVolume(level);
                             return;
                         }
+                        if (c instanceof SamsungClient) {
+                            ((SamsungClient) c).setVolume(level);
+                            return;
+                        }
                         if (d.volume < 0) return; // مش عارفين الصوت الحالي
                         int diff = level - d.volume;
                         int code = diff > 0 ? 24 : 25;
@@ -977,7 +982,7 @@ public class MainActivity extends Activity {
             String crash = prefs.getString("lastCrash", "");
             if (!crash.isEmpty()) sb.append("LAST CRASH: ").append(crash).append('\n');
             for (Dev d : devList()) sb.append("tab: ").append(d.kind).append(' ').append(d.host).append(' ').append(d.state).append(d == active ? " (active)" : "").append('\n');
-            if ("lg".equals(kind) && host != null) sb.append("saved MAC: ").append(prefs.getString("lgmac:" + host, "none")).append('\n');
+            if (wakesByWifi(kind) && host != null) sb.append("saved MAC: ").append(prefs.getString("lgmac:" + host, "none")).append('\n');
             synchronized (diag) {
                 for (String l : diag) sb.append(l).append('\n');
             }
@@ -1073,8 +1078,8 @@ public class MainActivity extends Activity {
 
     void keyDirect(final int code, final int dir) {
         Remote r = remote;
-        if (code == 26 && "lg".equals(kind) && (r == null || !r.isConnected())) {
-            wakeLg(); // LG مقفول: نشغله بالواي فاي
+        if (code == 26 && wakesByWifi(kind) && (r == null || !r.isConnected())) {
+            wakeLg(); // LG أو سامسونج مقفول: نشغله بالواي فاي (Wake-on-LAN)
             return;
         }
         final long queued = System.currentTimeMillis();
@@ -1161,8 +1166,8 @@ public class MainActivity extends Activity {
                 } catch (TvClient.UserNotice e) {
                     emit(obj("type", "error", "msg", e.getMessage())); // مش عطل: الاتصال يفضل زي ما هو
                 } catch (IOException e) {
-                    if (c instanceof LgClient) {
-                        // في LG الاتصال الأساسي سليم؛ بس نقول للمستخدم إيه اللي حصل
+                    if (c instanceof LgClient || c instanceof SamsungClient) {
+                        // في LG وسامسونج الاتصال الأساسي سليم؛ بس نقول للمستخدم إيه اللي حصل
                         onLgLog("key failed: " + e);
                         emit(obj("type", "error", "msg", msg(e)));
                     } else {
@@ -1355,7 +1360,7 @@ public class MainActivity extends Activity {
                 setState("connecting", "");
                 k = probe(host);
                 probeFailed = k.isEmpty();
-                log("probe " + host + ": " + (k.isEmpty() ? "no TV/receiver ports open (6466, 3000/3001, 20000)" : k));
+                log("probe " + host + ": " + (k.isEmpty() ? "no TV/receiver ports open (6466, 3000/3001, 8001, 20000)" : k));
             }
             if (stopped) return false;
             if (k.isEmpty()) {
@@ -1370,6 +1375,8 @@ public class MainActivity extends Activity {
                     c = new LgClient(prefs.getString("lgkey:" + host, null), this, this);
                 } else if ("rcv".equals(k)) {
                     c = new GmsClient(this, this);
+                } else if ("sam".equals(k)) {
+                    c = new SamsungClient(prefs.getString("lgkey:" + host, null), phoneName.isEmpty() ? "TV Remote" : phoneName, this, this);
                 } else {
                     while (ident == null && !stopped) pause(500); // مستنيين مفتاح الأمان
                     if (stopped) return false;
@@ -1711,8 +1718,14 @@ public class MainActivity extends Activity {
     private static String probe(String h) {
         if (portOpen(h, TvClient.REMOTE_PORT, 1500)) return "atv";
         if (portOpen(h, LgClient.portWss, 1500) || portOpen(h, LgClient.portWs, 1500)) return "lg";
+        if (portOpen(h, SamsungClient.PORT_WS, 1500) && SamsungClient.info(h, 2500) != null) return "sam";
         if (portOpen(h, GmsClient.PORT, 1500)) return "rcv";
         return "";
+    }
+
+    /** الأنواع اللي بتتشغّل من الواي فاي (Wake-on-LAN) وهي مقفولة. */
+    static boolean wakesByWifi(String k) {
+        return "lg".equals(k) || "sam".equals(k);
     }
 
     private static boolean portOpen(String h, int port, int timeout) {
@@ -2012,8 +2025,15 @@ public class MainActivity extends Activity {
                             public void run() {
                                 String k = portOpen(ip, TvClient.REMOTE_PORT, 500) ? "atv"
                                         : (portOpen(ip, LgClient.portWs, 400) || portOpen(ip, LgClient.portWss, 400)) ? "lg"
+                                        : portOpen(ip, SamsungClient.PORT_WS, 400) ? "sam"
                                         : portOpen(ip, GmsClient.PORT, 400) ? "rcv" : null;
                                 if (k == null) return;
+                                if ("sam".equals(k)) {
+                                    // سامسونج بيقول اسمه بنفسه؛ ولو مردش يبقى مش سامسونج (بورت 8001 مفتوح لحاجة تانية)
+                                    JSONObject inf = SamsungClient.info(ip, 3000);
+                                    if (inf != null) foundTv(ip, SamsungClient.niceName(inf), "sam");
+                                    return;
+                                }
                                 sleep(1500); // نستنى mDNS/SSDP يجيبوا الاسم الحقيقي
                                 boolean known = false;
                                 synchronized (found) {
