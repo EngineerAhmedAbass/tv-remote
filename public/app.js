@@ -168,7 +168,7 @@ function setStatus(e) {
 }
 
 /* ------------------------------------------------------- تابات الأجهزة */
-const KIND_LABEL = { lg: 'LG', rcv: T('ريسيفر'), atv: 'TV' };
+const KIND_LABEL = { lg: 'LG', rcv: T('ريسيفر'), atv: 'TV', sam: 'SAM' };
 function tabStatus(t) {
   if (t.state === 'connected') return T('متوصل') + (t.volume >= 0 ? T(' • الصوت ') + t.volume : '');
   if (t.state === 'connecting') return T('بيوصل…');
@@ -288,6 +288,62 @@ function activateTab(t) {
   const link = getLink(t.host);
   if (link && (link.auto || t.state !== 'connected')) switchTvTo(link);
 }
+
+/* ---------- السحب يمين وشمال على شاشة الريموت = الجهاز اللي بعده / اللي قبله ---------- */
+(function swipeTabs() {
+  const el = $('#remote');
+  // أماكن ليها سحب خاص بيها: الأسهم ولوحة اللمس، صف التطبيقات، شريط الأجهزة، سلايدر الصوت.
+  // وزراير التليفزيون بتتبعت أول ما الصباع يلمسها، فالسحب بيبدأ من برّه الزراير بس
+  const SKIP = '.nav-area, .scgrid, #devChips, .devtabs, input, select, textarea, [data-key]';
+  let x0 = 0, y0 = 0, t0 = 0, on = false, horiz = null;
+  const reset = (animate) => {
+    el.style.transition = animate ? 'transform .18s ease, opacity .18s ease' : '';
+    el.style.transform = '';
+    el.style.opacity = '';
+  };
+  el.addEventListener('touchstart', ev => {
+    on = state.tabs.length > 1 && ev.touches.length === 1 && !state.sheet && !ev.target.closest(SKIP);
+    if (!on) return;
+    x0 = ev.touches[0].clientX; y0 = ev.touches[0].clientY; t0 = Date.now(); horiz = null;
+    el.style.transition = '';
+  }, { passive: true });
+  el.addEventListener('touchmove', ev => {
+    if (!on) return;
+    const dx = ev.touches[0].clientX - x0, dy = ev.touches[0].clientY - y0;
+    if (horiz === null && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) horiz = Math.abs(dx) > Math.abs(dy) * 1.5;
+    if (!horiz) return;
+    // الشاشة بتتحرك شوية مع الصباع عشان يبان إن فيه جهاز تاني جنبه
+    el.style.transform = 'translateX(' + Math.max(-90, Math.min(90, dx * 0.4)) + 'px)';
+    el.style.opacity = String(1 - Math.min(0.35, Math.abs(dx) / 600));
+  }, { passive: true });
+  const end = ev => {
+    if (!on) return;
+    on = false;
+    const t = ev.changedTouches && ev.changedTouches[0];
+    const dx = t ? t.clientX - x0 : 0;
+    const fast = Date.now() - t0 < 700;
+    if (!horiz || Math.abs(dx) < (fast ? 60 : 110)) return reset(true);
+    const rtl = document.documentElement.dir === 'rtl' || document.body.dir === 'rtl' || getComputedStyle(el).direction === 'rtl';
+    // في العربي الجهاز اللي بعده على الشمال، فالسحب لليمين يجيبه (زي تقليب الصفحات)
+    const step = (dx < 0) !== rtl ? 1 : -1;
+    const i = state.tabs.findIndex(x => x.host === state.host);
+    const next = state.tabs[(i + step + state.tabs.length) % state.tabs.length];
+    if (!next || next.host === state.host) return reset(true);
+    // اللي جاي بيدخل من الناحية التانية
+    el.style.transition = 'transform .12s ease-in, opacity .12s ease-in';
+    el.style.transform = 'translateX(' + (dx < 0 ? -140 : 140) + 'px)';
+    el.style.opacity = '0';
+    setTimeout(() => {
+      activateTab(next);
+      toast(niceName(next.name) || next.host);
+      el.style.transition = '';
+      el.style.transform = 'translateX(' + (dx < 0 ? 140 : -140) + 'px)';
+      requestAnimationFrame(() => requestAnimationFrame(() => reset(true)));
+    }, 120);
+  };
+  el.addEventListener('touchend', end, { passive: true });
+  el.addEventListener('touchcancel', () => { if (on) { on = false; reset(true); } }, { passive: true });
+})();
 
 /* ---------------- شاشة الريموت الجديدة: الكروت والاختصارات والشريط اللي تحت ---------------- */
 // أرقام عربي في الواجهة العربي (٢٣) وإنجليزي في الإنجليزي

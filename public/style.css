@@ -491,7 +491,7 @@ h3 { font-size: 14px; margin: 16px 0 10px; color: var(--muted); font-weight: 600
   box-shadow: var(--raise); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
 }
 .dtab .k { font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 5px; color: #fff; background: #2f6fd6; }
-.dtab .k.lg { background: #a50034; } .dtab .k.rcv { background: #0b7a75; }
+.dtab .k.lg { background: #a50034; } .dtab .k.rcv { background: #0b7a75; } .dtab .k.sam { background: #1428a0; }
 .dtab .sn { font-size: 11.5px; max-width: 70px; overflow: hidden; text-overflow: ellipsis; }
 .dtab .d { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex: none; }
 .dtab .d.off { background: var(--danger); } .dtab .d.wait { background: var(--warn); }
@@ -535,7 +535,7 @@ h3 { font-size: 14px; margin: 16px 0 10px; color: var(--muted); font-weight: 600
 .cdev.on { border-color: var(--accent); }
 .cdev.off { opacity: .45; }
 .cdev .k { font-size: 10.5px; font-weight: 800; padding: 3px 6px; border-radius: 6px; color: #fff; background: #2f6fd6; }
-.cdev .k.lg { background: #a50034; } .cdev .k.rcv { background: #0b7a75; }
+.cdev .k.lg { background: #a50034; } .cdev .k.rcv { background: #0b7a75; } .cdev .k.sam { background: #1428a0; }
 .cdev .cn { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .cdev .cn b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cdev .cn small { color: var(--muted); font-size: 12px; }
@@ -579,7 +579,7 @@ h3 { font-size: 14px; margin: 16px 0 10px; color: var(--muted); font-weight: 600
 .dchip .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
 .dchip .dot { width: 8px; height: 8px; box-shadow: none; }
 .dchip .k { font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 5px; color: #fff; background: #2f6fd6; flex: none; }
-.dchip .k.lg { background: #a50034; } .dchip .k.rcv { background: #0b7a75; }
+.dchip .k.lg { background: #a50034; } .dchip .k.rcv { background: #0b7a75; } .dchip .k.sam { background: #1428a0; }
 .dchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 0 16px var(--accent-glow); }
 .dchip.on .nm { color: var(--on-accent); }
 .dchip.add { color: var(--accent); border-style: dashed; font-size: 18px; padding: 6px 14px; }
