@@ -416,11 +416,13 @@ public class WatchActivity extends Activity implements MessageClient.OnMessageRe
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
         String[][] tiles = {{"⏯", "تشغيل/إيقاف", "Play / pause", "85"}, {"🔇", "كتم", "Mute", "164"},
-                {"⌃", "قناة +", "Channel +", "166"}, {"⌄", "قناة −", "Channel −", "167"}};
-        int tw = pct(0.28f), th = pct(0.2f);
-        for (int r = 0; r < 2; r++) {
+                {"⌃", "قناة +", "Channel +", "166"}, {"⌄", "قناة −", "Channel −", "167"},
+                {"📺", "المصدر", "Source", "178"}};
+        int tw = pct(0.28f), th = pct(0.17f);
+        for (int r = 0; r < 3; r++) {
             LinearLayout line = new LinearLayout(this);
-            for (int c = 0; c < 2; c++) {
+            line.setGravity(Gravity.CENTER_HORIZONTAL);
+            for (int c = 0; c < 2 && r * 2 + c < tiles.length; c++) {
                 final String[] t = tiles[r * 2 + c];
                 LinearLayout tile = new LinearLayout(this);
                 tile.setOrientation(LinearLayout.VERTICAL);
@@ -438,7 +440,7 @@ public class WatchActivity extends Activity implements MessageClient.OnMessageRe
                 lp.setMargins(dp(4), dp(4), dp(4), dp(4));
                 line.addView(tile, lp);
             }
-            grid.addView(line);
+            grid.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         page2.addView(grid, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
