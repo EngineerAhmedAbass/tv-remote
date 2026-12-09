@@ -227,10 +227,18 @@ function renderTabs() {
     nav.appendChild(add);
   }
   const cur = $('.dtab.on', nav);
-  if (cur && cur.scrollIntoView) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  showChip(nav, cur);
   renderChips();
 }
 /* شاشة الريموت: لو أكتر من جهاز، كلهم جنب بعض مكان اسم الجهاز */
+// يخلي الجهاز المختار باين في شريط الأجهزة — بالعرض بس. scrollIntoView كان بيطلّع الشاشة كلها
+// لفوق مع كل تحديث لحالة الأجهزة (كل كام ثانية) لو كنت نازل تحت.
+function showChip(box, cur) {
+  if (!box || !cur) return;
+  const b = box.getBoundingClientRect(), c = cur.getBoundingClientRect();
+  if (c.left < b.left) box.scrollLeft -= b.left - c.left + 8;
+  else if (c.right > b.right) box.scrollLeft += c.right - b.right + 8;
+}
 function renderChips() {
   const box = $('#devChips');
   const multi = state.tabs.length > 1;
@@ -259,7 +267,7 @@ function renderChips() {
     box.appendChild(add);
   }
   const cur = $('.dchip.on', box);
-  if (cur && cur.scrollIntoView) cur.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  showChip(box, cur);
 }
 function bindTab(b, t) {
   let timer = 0, long = false;
